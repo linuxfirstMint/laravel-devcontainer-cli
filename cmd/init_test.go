@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kou/laravel-devcontainer-cli/pkg/config"
+	"github.com/linuxfirstMint/laravel-devcontainer-cli/pkg/config"
 )
 
 func containsString(s, substr string) bool {

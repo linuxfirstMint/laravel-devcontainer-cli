@@ -13,7 +13,7 @@ LaravelプロジェクトをDevContainer環境でセットアップするため�
 ## インストール
 
 ```bash
-go install github.com/kou/laravel-devcontainer-cli@latest
+go install github.com/linuxfirstMint/laravel-devcontainer-cli@latest
 ```
 
 またはローカルでビルド：

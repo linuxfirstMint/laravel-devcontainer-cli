@@ -1,0 +1,760 @@
+Directory structure:
+└── laravel-devcontainer-cli/
+    ├── README.md
+    ├── go.mod
+    ├── go.sum
+    ├── main.go
+    ├── .gitingest
+    └── cmd/
+        ├── init.go
+        ├── init_test.go
+        └── root.go
+
+================================================
+FILE: README.md
+================================================
+# Laravel DevContainer CLI
+
+LaravelプロジェクトをDevContainer環境でセットアップするためのCLIツール。
+
+## 特徴
+
+- 🚀 インタラクティブなプロジェクト作成
+- ⚙️ 柔軟な環境設定（PHP、Node.js、データベース）
+- 🎨 フロントエンドスタック選択（Blade、Inertia + Vue/React、Livewire、API）
+- 🛠️ 開発ツールの選択式インストール
+- 📦 完全なDevContainer環境を自動生成
+
+## インストール
+
+```bash
+go install github.com/kou/laravel-devcontainer-cli@latest
+```
+
+またはローカルでビルド：
+
+```bash
+git clone <このリポジトリ>
+cd laravel-devcontainer-cli
+go build -o laravel-devcontainer
+```
+
+## 使い方
+
+### インタラクティブモード
+
+```bash
+laravel-devcontainer init
+```
+
+対話形式で以下を選択：
+- プロジェクト名
+- PHPバージョン (8.1, 8.2, 8.3, 8.4)
+- Node.jsバージョン (18, 20, 22)
+- データベース (MariaDB, MySQL, PostgreSQL)
+- フロントエンドスタック
+- 追加開発ツール
+
+### 非インタラクティブモード
+
+```bash
+laravel-devcontainer init my-project \
+  --php=8.3 \
+  --node=22 \
+  --db=postgres \
+  --frontend=inertia-vue \
+  --non-interactive
+```
+
+## フロントエンドスタック
+
+- `blade` - Blade only (従来型)
+- `inertia-vue` - Inertia.js + Vue 3
+- `inertia-react` - Inertia.js + React
+- `livewire` - Livewire
+- `api` - API only
+
+## 含まれる開発ツール
+
+### 常にインストール
+- Xdebug (デバッグ・カバレッジ)
+- PHPStan/Larastan (静的解析)
+- Laravel Pint (コードスタイル)
+- Zsh + Oh My Zsh
+
+### 選択式
+- Pest (モダンなテストフレームワーク)
+- Laravel Telescope (デバッグアシスタント)
+- Laravel Debugbar (デバッグツールバー)
+- Captain Hook (Git hooks)
+- EditorConfig
+
+## 生成されるファイル
+
+```
+my-project/
+├── .devcontainer/
+│   ├── .env              # 環境設定
+│   ├── Dockerfile        # PHPコンテナ
+│   ├── docker-compose.yml
+│   ├── devcontainer.json
+│   └── setup.sh          # セットアップスクリプト
+├── .vscode/
+│   ├── launch.json       # デバッグ設定
+│   └── tasks.json        # タスク設定
+├── .editorconfig         # (オプション)
+└── README.md
+```
+
+## 使用例
+
+### PHP 8.4 + PostgreSQL + React
+
+```bash
+laravel-devcontainer init my-spa \
+  --php=8.4 \
+  --node=22 \
+  --db=postgres \
+  --frontend=inertia-react
+```
+
+### API専用プロジェクト
+
+```bash
+laravel-devcontainer init my-api \
+  --php=8.3 \
+  --frontend=api \
+  --non-interactive
+```
+
+## プロジェクト起動
+
+```bash
+cd my-project
+code .
+# VS Code: "Dev Containers: Reopen in Container"
+# セットアップが完了したら:
+php artisan serve --host=0.0.0.0
+```
+
+## ライセンス
+
+MIT
+
+
+
+================================================
+FILE: go.mod
+================================================
+module github.com/kou/laravel-devcontainer-cli
+
+go 1.24.2
+
+require (
+	github.com/AlecAivazis/survey/v2 v2.3.7 // indirect
+	github.com/fatih/color v1.18.0 // indirect
+	github.com/inconshreveable/mousetrap v1.1.0 // indirect
+	github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51 // indirect
+	github.com/mattn/go-colorable v0.1.13 // indirect
+	github.com/mattn/go-isatty v0.0.20 // indirect
+	github.com/mgutz/ansi v0.0.0-20170206155736-9520e82c474b // indirect
+	github.com/spf13/cobra v1.10.2 // indirect
+	github.com/spf13/pflag v1.0.9 // indirect
+	golang.org/x/sys v0.25.0 // indirect
+	golang.org/x/term v0.0.0-20210927222741-03fcf44c2211 // indirect
+	golang.org/x/text v0.4.0 // indirect
+)
+
+
+
+================================================
+FILE: go.sum
+================================================
+github.com/AlecAivazis/survey/v2 v2.3.7 h1:6I/u8FvytdGsgonrYsVn2t8t4QiRnh6QSTqkkhIiSjQ=
+github.com/AlecAivazis/survey/v2 v2.3.7/go.mod h1:xUTIdE4KCOIjsBAE1JYsUPoCqYdZ1reCfTwbto0Fduo=
+github.com/Netflix/go-expect v0.0.0-20220104043353-73e0943537d2/go.mod h1:HBCaDeC1lPdgDeDbhX8XFpy1jqjK0IBG8W5K+xYqA0w=
+github.com/cpuguy83/go-md2man/v2 v2.0.6/go.mod h1:oOW0eioCTA6cOiMLiUPZOpcVxMig6NIQQ7OS05n1F4g=
+github.com/creack/pty v1.1.17/go.mod h1:MOBLtS5ELjhRRrroQr9kyvTxUAFNvYEK993ew/Vr4O4=
+github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
+github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
+github.com/fatih/color v1.18.0 h1:S8gINlzdQ840/4pfAwic/ZE0djQEH3wM94VfqLTZcOM=
+github.com/fatih/color v1.18.0/go.mod h1:4FelSpRwEGDpQ12mAdzqdOukCy4u8WUtOY6lkT/6HfU=
+github.com/hinshun/vt10x v0.0.0-20220119200601-820417d04eec/go.mod h1:Q48J4R4DvxnHolD5P8pOtXigYlRuPLGl6moFx3ulM68=
+github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
+github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
+github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51 h1:Z9n2FFNUXsshfwJMBgNA0RU6/i7WVaAegv3PtuIHPMs=
+github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51/go.mod h1:CzGEWj7cYgsdH8dAjBGEr58BoE7ScuLd+fwFZ44+/x8=
+github.com/mattn/go-colorable v0.1.2 h1:/bC9yWikZXAL9uJdulbSfyVNIR3n3trXl+v8+1sx8mU=
+github.com/mattn/go-colorable v0.1.2/go.mod h1:U0ppj6V5qS13XJ6of8GYAs25YV2eR4EVcfRqFIhoBtE=
+github.com/mattn/go-colorable v0.1.13 h1:fFA4WZxdEF4tXPZVKMLwD8oUnCTTo08duU7wxecdEvA=
+github.com/mattn/go-colorable v0.1.13/go.mod h1:7S9/ev0klgBDR4GtXTXX8a3vIGJpMovkB8vQcUbaXHg=
+github.com/mattn/go-isatty v0.0.8 h1:HLtExJ+uU2HOZ+wI0Tt5DtUDrx8yhUqDcp7fYERX4CE=
+github.com/mattn/go-isatty v0.0.8/go.mod h1:Iq45c/XA43vh69/j3iqttzPXn0bhXyGjM0Hdxcsrc5s=
+github.com/mattn/go-isatty v0.0.16/go.mod h1:kYGgaQfpe5nmfYZH+SKPsOc2e4SrIfOl2e/yFXSvRLM=
+github.com/mattn/go-isatty v0.0.20 h1:xfD0iDuEKnDkl03q4limB+vH+GxLEtL/jb4xVJSWWEY=
+github.com/mattn/go-isatty v0.0.20/go.mod h1:W+V8PltTTMOvKvAeJH7IuucS94S2C6jfK/D7dTCTo3Y=
+github.com/mgutz/ansi v0.0.0-20170206155736-9520e82c474b h1:j7+1HpAFS1zy5+Q4qx1fWh90gTKwiN4QCGoY9TWyyO4=
+github.com/mgutz/ansi v0.0.0-20170206155736-9520e82c474b/go.mod h1:01TrycV0kFyexm33Z7vhZRXopbI8J3TDReVlkTgMUxE=
+github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
+github.com/russross/blackfriday/v2 v2.1.0/go.mod h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=
+github.com/spf13/cobra v1.10.2 h1:DMTTonx5m65Ic0GOoRY2c16WCbHxOOw6xxezuLaBpcU=
+github.com/spf13/cobra v1.10.2/go.mod h1:7C1pvHqHw5A4vrJfjNwvOdzYu0Gml16OCs2GRiTUUS4=
+github.com/spf13/pflag v1.0.9 h1:9exaQaMOCwffKiiiYk6/BndUBv+iRViNW+4lEMi0PvY=
+github.com/spf13/pflag v1.0.9/go.mod h1:McXfInJRrz4CZXVZOBLb0bTZqETkiAhM9Iw0y3An2Bg=
+github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
+github.com/stretchr/testify v1.6.1/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
+github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
+go.yaml.in/yaml/v3 v3.0.4/go.mod h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=
+golang.org/x/crypto v0.0.0-20190308221718-c2843e01d9a2/go.mod h1:djNgcEr1/C05ACkg1iLfiJU5Ep61QUkGW8qpdssI0+w=
+golang.org/x/crypto v0.0.0-20210921155107-089bfa567519/go.mod h1:GvvjBRRGRdwPK5ydBHafDWAxML/pGHZbMvKqRZ5+Abc=
+golang.org/x/mod v0.6.0-dev.0.20220419223038-86c51ed26bb4/go.mod h1:jJ57K6gSWd91VN4djpZkiMVwK6gcyfeH4XE8wZrZaV4=
+golang.org/x/net v0.0.0-20190620200207-3b0461eec859/go.mod h1:z5CRVTTTmAJ677TzLLGU+0bjPO0LkuOLi4/5GtJWs/s=
+golang.org/x/net v0.0.0-20210226172049-e18ecbb05110/go.mod h1:m0MpNAwzfU5UDzcl9v0D8zg8gWTRqZa9RBIspLL5mdg=
+golang.org/x/net v0.0.0-20220722155237-a158d28d115b/go.mod h1:XRhObCWvk6IyKnWLug+ECip1KBveYUHfp+8e9klMJ9c=
+golang.org/x/sync v0.0.0-20190423024810-112230192c58/go.mod h1:RxMgew5VJxzue5/jJTE5uejpjVlOe/izrB70Jof72aM=
+golang.org/x/sync v0.0.0-20220722155255-886fb9371eb4/go.mod h1:RxMgew5VJxzue5/jJTE5uejpjVlOe/izrB70Jof72aM=
+golang.org/x/sys v0.0.0-20190215142949-d0b11bdaac8a/go.mod h1:STP8DvDyc/dI5b8T5hshtkjS+E42TnysNCUPdjciGhY=
+golang.org/x/sys v0.0.0-20190222072716-a9d3bda3a223/go.mod h1:STP8DvDyc/dI5b8T5hshtkjS+E42TnysNCUPdjciGhY=
+golang.org/x/sys v0.0.0-20201119102817-f84b799fce68/go.mod h1:h1NjWce9XRLGQEsW7wpKNCjG9DtNlClVuFLEZdDNbEs=
+golang.org/x/sys v0.0.0-20210615035016-665e8c7367d1/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+golang.org/x/sys v0.0.0-20220520151302-bc2c85ada10a/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+golang.org/x/sys v0.0.0-20220722155257-8c9f86f7a55f h1:v4INt8xihDGvnrfjMDVXGxw9wrfxYyCjk0KbXjhR55s=
+golang.org/x/sys v0.0.0-20220722155257-8c9f86f7a55f/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+golang.org/x/sys v0.0.0-20220811171246-fbc7d0a398ab/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+golang.org/x/sys v0.6.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+golang.org/x/sys v0.25.0 h1:r+8e+loiHxRqhXVl6ML1nO3l1+oFoWbnlu2Ehimmi34=
+golang.org/x/sys v0.25.0/go.mod h1:/VUhepiaJMQUp4+oa/7Zr1D23ma6VTLIYjOOTFZPUcA=
+golang.org/x/term v0.0.0-20201126162022-7de9c90e9dd1/go.mod h1:bj7SfCRtBDWHUb9snDiAeCFNEtKQo2Wmx5Cou7ajbmo=
+golang.org/x/term v0.0.0-20210927222741-03fcf44c2211 h1:JGgROgKl9N8DuW20oFS5gxc+lE67/N3FcwmBPMe7ArY=
+golang.org/x/term v0.0.0-20210927222741-03fcf44c2211/go.mod h1:jbD1KX2456YbFQfuXm/mYQcufACuNUgVhRMnK/tPxf8=
+golang.org/x/text v0.3.0/go.mod h1:NqM8EUOU14njkJ3fqMW+pc6Ldnwhi/IjpwHt7yyuwOQ=
+golang.org/x/text v0.3.3/go.mod h1:5Zoc/QRtKVWzQhOtBMvqHzDpF6irO9z98xDceosuGiQ=
+golang.org/x/text v0.3.7/go.mod h1:u+2+/6zg+i71rQMx5EYifcz6MCKuco9NR6JIITiCfzQ=
+golang.org/x/text v0.4.0 h1:BrVqGRd7+k1DiOgtnFvAkoQEWQvBc25ouMJM6429SFg=
+golang.org/x/text v0.4.0/go.mod h1:mrYo+phRRbMaCq/xk9113O4dZlRixOauAjOtrjsXDZ8=
+golang.org/x/tools v0.0.0-20180917221912-90fa682c2a6e/go.mod h1:n7NCudcB/nEzxVGmLbDWY5pfWTLqBcC2KZ6jyYvM4mQ=
+golang.org/x/tools v0.0.0-20191119224855-298f0cb1881e/go.mod h1:b+2E5dAYhXwXZwtnZ6UAqBI28+e2cm9otk0dWdXHAEo=
+golang.org/x/tools v0.1.12/go.mod h1:hNGJHUnrk76NpqgfD5Aqm5Crs+Hm0VOH/i9J2+nxYbc=
+golang.org/x/xerrors v0.0.0-20190717185122-a985d3407aa7/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
+gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
+gopkg.in/yaml.v3 v3.0.0-20200313102051-9f266ea9e77c/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=
+
+
+
+================================================
+FILE: main.go
+================================================
+package main
+
+import "github.com/kou/laravel-devcontainer-cli/cmd"
+
+func main() {
+	cmd.Execute()
+}
+
+
+
+================================================
+FILE: .gitingest
+================================================
+# gitingest configuration for Go CLI project
+# Laravel DevContainer CLI
+
+[included_files]
+# Go source code
+**/*.go
+
+# Go module files
+go.mod
+go.sum
+
+# Documentation
+README.md
+*.md
+
+# Configuration examples
+**/testdata/**
+
+[excluded_files]
+# Build artifacts
+laravel-devcontainer
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test outputs
+coverage.out
+*.test
+*.out
+
+# Test projects
+test-project/**
+test-*/**
+
+# Dependencies (if vendored)
+vendor/**
+
+# IDE
+.vscode/**
+.idea/**
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/**
+
+# Temporary files
+*.tmp
+*.log
+
+
+
+================================================
+FILE: cmd/init.go
+================================================
+package cmd
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/AlecAivazis/survey/v2"
+	"github.com/fatih/color"
+	"github.com/kou/laravel-devcontainer-cli/pkg/config"
+	"github.com/kou/laravel-devcontainer-cli/pkg/templates"
+	"github.com/spf13/cobra"
+)
+
+var (
+	phpVersion  string
+	nodeVersion string
+	dbType      string
+	frontend    string
+	nonInteractive bool
+)
+
+var initCmd = &cobra.Command{
+	Use:   "init [project-name]",
+	Short: "Initialize a new Laravel DevContainer project",
+	Long:  "Create a new Laravel project with DevContainer configuration",
+	Args:  cobra.MaximumNArgs(1),
+	RunE:  runInit,
+}
+
+func init() {
+	rootCmd.AddCommand(initCmd)
+
+	initCmd.Flags().StringVar(&phpVersion, "php", "", "PHP version (8.1, 8.2, 8.3, 8.4)")
+	initCmd.Flags().StringVar(&nodeVersion, "node", "", "Node.js version (18, 20, 22)")
+	initCmd.Flags().StringVar(&dbType, "db", "", "Database type (mariadb, mysql, postgres)")
+	initCmd.Flags().StringVar(&frontend, "frontend", "", "Frontend stack (blade, inertia-vue, inertia-react, livewire, api)")
+	initCmd.Flags().BoolVar(&nonInteractive, "non-interactive", false, "Use default values without prompts")
+}
+
+func runInit(cmd *cobra.Command, args []string) error {
+	cfg := config.DefaultConfig()
+
+	// Get project name
+	if len(args) > 0 {
+		cfg.ProjectName = args[0]
+	} else if !nonInteractive {
+		prompt := &survey.Input{
+			Message: "Project name:",
+			Default: "my-laravel-project",
+		}
+		survey.AskOne(prompt, &cfg.ProjectName, survey.WithValidator(survey.Required))
+	} else {
+		cfg.ProjectName = "my-laravel-project"
+	}
+
+	// Check if directory exists
+	if _, err := os.Stat(cfg.ProjectName); !os.IsNotExist(err) {
+		return fmt.Errorf("directory '%s' already exists", cfg.ProjectName)
+	}
+
+	// Interactive configuration
+	if !nonInteractive {
+		if err := askConfiguration(cfg); err != nil {
+			return err
+		}
+	} else {
+		// Use flags or defaults
+		if phpVersion != "" {
+			cfg.PHPVersion = phpVersion
+		}
+		if nodeVersion != "" {
+			cfg.NodeVersion = nodeVersion
+		}
+		if dbType != "" {
+			cfg.DBType = dbType
+		}
+		if frontend != "" {
+			cfg.Frontend = frontend
+		}
+	}
+
+	// Set DB version based on type
+	if versions, ok := config.DBTypes[cfg.DBType]; ok && len(versions) > 0 {
+		cfg.DBVersion = versions[0]
+	}
+
+	// Display configuration
+	displayConfiguration(cfg)
+
+	// Confirm
+	if !nonInteractive {
+		confirm := false
+		prompt := &survey.Confirm{
+			Message: "Create project with this configuration?",
+			Default: true,
+		}
+		survey.AskOne(prompt, &confirm)
+		if !confirm {
+			color.Yellow("Project creation cancelled.")
+			return nil
+		}
+	}
+
+	// Create project
+	color.Cyan("\n🚀 Creating Laravel DevContainer project...\n")
+
+	if err := templates.GenerateProject(cfg); err != nil {
+		return fmt.Errorf("failed to generate project: %w", err)
+	}
+
+	// Success message
+	color.Green("\n✓ Project created successfully!\n")
+	color.Cyan("\nNext steps:")
+	fmt.Printf("  cd %s\n", cfg.ProjectName)
+	fmt.Println("  code .")
+	fmt.Println("  # Then: Dev Containers: Reopen in Container")
+
+	return nil
+}
+
+func askConfiguration(cfg *config.ProjectConfig) error {
+	// PHP Version
+	phpPrompt := &survey.Select{
+		Message: "Select PHP version:",
+		Options: config.PHPVersions,
+		Default: cfg.PHPVersion,
+	}
+	survey.AskOne(phpPrompt, &cfg.PHPVersion)
+
+	// Node.js Version
+	nodePrompt := &survey.Select{
+		Message: "Select Node.js version:",
+		Options: config.NodeVersions,
+		Default: cfg.NodeVersion,
+	}
+	survey.AskOne(nodePrompt, &cfg.NodeVersion)
+
+	// Database Type
+	dbOptions := []string{"mariadb", "mysql", "postgres"}
+	dbPrompt := &survey.Select{
+		Message: "Select database type:",
+		Options: dbOptions,
+		Default: cfg.DBType,
+	}
+	survey.AskOne(dbPrompt, &cfg.DBType)
+
+	// Frontend Stack
+	frontendOptions := make([]string, 0, len(config.FrontendStacks))
+	frontendLabels := make(map[string]string)
+	for key, label := range config.FrontendStacks {
+		frontendOptions = append(frontendOptions, key)
+		frontendLabels[key] = label
+	}
+
+	frontendPrompt := &survey.Select{
+		Message: "Select frontend stack:",
+		Options: frontendOptions,
+		Default: cfg.Frontend,
+		Description: func(value string, index int) string {
+			return frontendLabels[value]
+		},
+	}
+	survey.AskOne(frontendPrompt, &cfg.Frontend)
+
+	// Additional tools
+	color.Cyan("\n📦 Additional Development Tools\n")
+
+	toolsPrompt := &survey.MultiSelect{
+		Message: "Select tools to install:",
+		Options: []string{
+			"Pest (Modern testing framework)",
+			"Laravel Telescope (Debugging assistant)",
+			"Laravel Debugbar (Debug toolbar)",
+			"Captain Hook (Git hooks for code quality)",
+			"EditorConfig (Code style consistency)",
+		},
+		Default: []int{0, 3, 4}, // Pest, Captain Hook, EditorConfig
+	}
+
+	selectedTools := []string{}
+	survey.AskOne(toolsPrompt, &selectedTools)
+
+	// Map selections to config
+	cfg.InstallPest = contains(selectedTools, "Pest (Modern testing framework)")
+	cfg.InstallTelescope = contains(selectedTools, "Laravel Telescope (Debugging assistant)")
+	cfg.InstallDebugbar = contains(selectedTools, "Laravel Debugbar (Debug toolbar)")
+	cfg.InstallHooks = contains(selectedTools, "Captain Hook (Git hooks for code quality)")
+	cfg.InstallEditorConfig = contains(selectedTools, "EditorConfig (Code style consistency)")
+
+	return nil
+}
+
+func displayConfiguration(cfg *config.ProjectConfig) {
+	color.Cyan("\n📋 Project Configuration:\n")
+	fmt.Printf("  Project name:  %s\n", color.GreenString(cfg.ProjectName))
+	fmt.Printf("  PHP version:   %s\n", color.YellowString(cfg.PHPVersion))
+	fmt.Printf("  Node version:  %s\n", color.YellowString(cfg.NodeVersion))
+	fmt.Printf("  Database:      %s %s\n", color.YellowString(cfg.DBType), cfg.DBVersion)
+	fmt.Printf("  Frontend:      %s\n", color.YellowString(config.FrontendStacks[cfg.Frontend]))
+
+	tools := []string{}
+	if cfg.InstallPest { tools = append(tools, "Pest") }
+	if cfg.InstallTelescope { tools = append(tools, "Telescope") }
+	if cfg.InstallDebugbar { tools = append(tools, "Debugbar") }
+	if cfg.InstallHooks { tools = append(tools, "Captain Hook") }
+	if cfg.InstallEditorConfig { tools = append(tools, "EditorConfig") }
+
+	if len(tools) > 0 {
+		fmt.Printf("  Tools:         %s\n", color.MagentaString(strings.Join(tools, ", ")))
+	}
+	fmt.Println()
+}
+
+func contains(slice []string, str string) bool {
+	for _, s := range slice {
+		if s == str {
+			return true
+		}
+	}
+	return false
+}
+
+
+
+================================================
+FILE: cmd/init_test.go
+================================================
+package cmd
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/kou/laravel-devcontainer-cli/pkg/config"
+)
+
+func containsString(s, substr string) bool {
+	return strings.Contains(s, substr)
+}
+
+func TestContainsHelper(t *testing.T) {
+	tests := []struct {
+		name     string
+		slice    []string
+		str      string
+		expected bool
+	}{
+		{
+			name:     "String exists",
+			slice:    []string{"foo", "bar", "baz"},
+			str:      "bar",
+			expected: true,
+		},
+		{
+			name:     "String does not exist",
+			slice:    []string{"foo", "bar", "baz"},
+			str:      "qux",
+			expected: false,
+		},
+		{
+			name:     "Empty slice",
+			slice:    []string{},
+			str:      "foo",
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := contains(tt.slice, tt.str)
+			if result != tt.expected {
+				t.Errorf("Expected %v, got %v", tt.expected, result)
+			}
+		})
+	}
+}
+
+func TestRunInitNonInteractive(t *testing.T) {
+	// 一時ディレクトリに移動
+	originalDir, _ := os.Getwd()
+	tmpDir := t.TempDir()
+	os.Chdir(tmpDir)
+	defer os.Chdir(originalDir)
+
+	// フラグを設定
+	phpVersion = "8.3"
+	nodeVersion = "22"
+	dbType = "postgres"
+	frontend = "inertia-vue"
+	nonInteractive = true
+
+	// コマンド実行
+	err := runInit(initCmd, []string{"test-cli-project"})
+	if err != nil {
+		t.Fatalf("runInit failed: %v", err)
+	}
+
+	// プロジェクトディレクトリが作成されたか確認
+	projectDir := filepath.Join(tmpDir, "test-cli-project")
+	if _, err := os.Stat(projectDir); os.IsNotExist(err) {
+		t.Error("Project directory was not created")
+	}
+
+	// 主要ファイルの存在確認
+	requiredFiles := []string{
+		".devcontainer/Dockerfile",
+		".devcontainer/.env",
+		"README.md",
+	}
+
+	for _, file := range requiredFiles {
+		path := filepath.Join(projectDir, file)
+		if _, err := os.Stat(path); os.IsNotExist(err) {
+			t.Errorf("Required file not created: %s", file)
+		}
+	}
+
+	// .envファイルの内容確認
+	envPath := filepath.Join(projectDir, ".devcontainer/.env")
+	content, err := os.ReadFile(envPath)
+	if err != nil {
+		t.Fatalf("Failed to read .env: %v", err)
+	}
+
+	envStr := string(content)
+	requiredStrings := []string{
+		"PHP_VERSION=8.3",
+		"NODE_VERSION=22",
+		"DB_TYPE=postgres",
+	}
+
+	for _, required := range requiredStrings {
+		if !containsString(envStr, required) {
+			t.Errorf(".env should contain %s", required)
+		}
+	}
+
+	// クリーンアップ
+	phpVersion = ""
+	nodeVersion = ""
+	dbType = ""
+	frontend = ""
+	nonInteractive = false
+}
+
+func TestRunInitExistingDirectory(t *testing.T) {
+	originalDir, _ := os.Getwd()
+	tmpDir := t.TempDir()
+	os.Chdir(tmpDir)
+	defer os.Chdir(originalDir)
+
+	// プロジェクトディレクトリを事前に作成
+	projectName := "existing-project"
+	os.Mkdir(projectName, 0755)
+
+	nonInteractive = true
+	defer func() { nonInteractive = false }()
+
+	// 既存ディレクトリに対してコマンドを実行
+	err := runInit(initCmd, []string{projectName})
+
+	// エラーが返されるべき
+	if err == nil {
+		t.Error("Expected error for existing directory, got nil")
+		return
+	}
+
+	// エラーメッセージに "already exists" が含まれているか確認
+	if !strings.Contains(err.Error(), "already exists") {
+		t.Errorf("Expected error containing 'already exists', got: %v", err)
+	}
+}
+
+func TestDisplayConfiguration(t *testing.T) {
+	// この関数は出力のみなので、パニックしないことを確認
+	cfg := &config.ProjectConfig{
+		ProjectName:         "test-project",
+		PHPVersion:          "8.3",
+		NodeVersion:         "22",
+		DBType:              "mariadb",
+		DBVersion:           "10.11",
+		Frontend:            "blade",
+		InstallPest:         true,
+		InstallTelescope:    false,
+		InstallDebugbar:     false,
+		InstallHooks:        true,
+		InstallEditorConfig: true,
+	}
+
+	// パニックしなければOK
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("displayConfiguration panicked: %v", r)
+		}
+	}()
+
+	displayConfiguration(cfg)
+}
+
+
+
+================================================
+FILE: cmd/root.go
+================================================
+package cmd
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/fatih/color"
+	"github.com/spf13/cobra"
+)
+
+var rootCmd = &cobra.Command{
+	Use:   "laravel-devcontainer",
+	Short: "Laravel DevContainer project generator",
+	Long: color.CyanString(`
+╔═══════════════════════════════════════╗
+║  Laravel DevContainer CLI             ║
+║  Create Laravel projects with ease    ║
+╚═══════════════════════════════════════╝
+`),
+}
+
+func Execute() {
+	if err := rootCmd.Execute(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func init() {
+	rootCmd.CompletionOptions.DisableDefaultCmd = true
+}
+
+

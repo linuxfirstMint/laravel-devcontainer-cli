@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"text/template"
 
-	"github.com/kou/laravel-devcontainer-cli/pkg/config"
+	"github.com/linuxfirstMint/laravel-devcontainer-cli/pkg/config"
 )
 
 func GenerateProject(cfg *config.ProjectConfig) error {

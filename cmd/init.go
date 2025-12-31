@@ -7,8 +7,8 @@ import (
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/fatih/color"
-	"github.com/kou/laravel-devcontainer-cli/pkg/config"
-	"github.com/kou/laravel-devcontainer-cli/pkg/templates"
+	"github.com/linuxfirstMint/laravel-devcontainer-cli/pkg/config"
+	"github.com/linuxfirstMint/laravel-devcontainer-cli/pkg/templates"
 	"github.com/spf13/cobra"
 )
 

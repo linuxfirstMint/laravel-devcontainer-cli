@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/kou/laravel-devcontainer-cli/pkg/config"
+	"github.com/linuxfirstMint/laravel-devcontainer-cli/pkg/config"
 )
 
 func generateSetupScript(cfg *config.ProjectConfig, dir string) error {

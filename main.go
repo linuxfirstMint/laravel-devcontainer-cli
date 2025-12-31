@@ -1,6 +1,6 @@
 package main
 
-import "github.com/kou/laravel-devcontainer-cli/cmd"
+import "github.com/linuxfirstMint/laravel-devcontainer-cli/cmd"
 
 func main() {
 	cmd.Execute()
