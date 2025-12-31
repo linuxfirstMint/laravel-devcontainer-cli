@@ -1,0 +1,18 @@
+# Binaries
+laravel-devcontainer
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test projects
+test-project/
+test-*/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
