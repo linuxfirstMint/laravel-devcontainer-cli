@@ -254,27 +254,36 @@ func TestGenerateSetupScript(t *testing.T) {
 
 	contentStr := string(content)
 
-	// フロントエンドの選択が正しいか（3 = inertia-react）
-	if !strings.Contains(contentStr, "frontend_choice=3") {
-		t.Error("setup.sh should have frontend_choice=3 for inertia-react")
+	// 開発ツールのセットアップメッセージが含まれているか
+	if !strings.Contains(contentStr, "Setting up development tools") {
+		t.Error("setup.sh should have development tools setup message")
+	}
+
+	// PHPStanとPintが常にインストールされるか
+	if !strings.Contains(contentStr, "larastan/larastan") {
+		t.Error("setup.sh should include PHPStan/Larastan installation")
+	}
+
+	if !strings.Contains(contentStr, "laravel/pint") {
+		t.Error("setup.sh should include Pint installation")
 	}
 
 	// Pestインストールコードが含まれているか
-	if !strings.Contains(contentStr, "Installing Pest") {
+	if !strings.Contains(contentStr, "pestphp/pest") {
 		t.Error("setup.sh should include Pest installation")
 	}
 
 	// Captain Hookインストールコードが含まれているか
-	if !strings.Contains(contentStr, "Installing Captain Hook") {
+	if !strings.Contains(contentStr, "captainhook") {
 		t.Error("setup.sh should include Captain Hook installation")
 	}
 
 	// TelescopeとDebugbarは含まれていないはず
-	if strings.Contains(contentStr, "Installing Telescope") {
+	if strings.Contains(contentStr, "laravel/telescope") {
 		t.Error("setup.sh should not include Telescope installation")
 	}
 
-	if strings.Contains(contentStr, "Installing Debugbar") {
+	if strings.Contains(contentStr, "laravel-debugbar") {
 		t.Error("setup.sh should not include Debugbar installation")
 	}
 

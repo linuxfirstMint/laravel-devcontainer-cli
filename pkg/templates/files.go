@@ -9,26 +9,7 @@ import (
 )
 
 func generateSetupScript(cfg *config.ProjectConfig, dir string) error {
-	frontendNum := "1"
-	switch cfg.Frontend {
-	case "inertia-vue":
-		frontendNum = "2"
-	case "inertia-react":
-		frontendNum = "3"
-	case "livewire":
-		frontendNum = "4"
-	case "api":
-		frontendNum = "5"
-	}
-
-	installTools := fmt.Sprintf(`
-    # Install selected tools
-    %s
-    %s
-    %s
-    %s
-    %s
-`,
+	installTools := fmt.Sprintf(`%s%s%s%s%s`,
 		generatePestInstall(cfg.InstallPest),
 		generateTelescopeInstall(cfg.InstallTelescope),
 		generateDebugbarInstall(cfg.InstallDebugbar),
@@ -36,105 +17,39 @@ func generateSetupScript(cfg *config.ProjectConfig, dir string) error {
 		generateEditorConfigInstall(cfg.InstallEditorConfig))
 
 	content := fmt.Sprintf(`#!/bin/bash
+# DevContainer setup script
+# This script installs development tools only
+# Laravel project should already exist
 
-# Exit on error
 set -e
 
-echo "Checking Laravel project setup..."
+echo "==================================="
+echo "Setting up development tools..."
+echo "==================================="
 
-# Check if Laravel is already fully set up
-if [ -f "composer.json" ] && [ -d "vendor" ] && [ -f ".env" ]; then
-    echo "Laravel project is already set up. Skipping installation."
-    echo "Run 'php artisan serve --host=0.0.0.0' to start the development server"
-    exit 0
+# Check if composer.json exists
+if [ ! -f "composer.json" ]; then
+    echo "Error: composer.json not found!"
+    echo "Please create a Laravel project first:"
+    echo "  composer create-project laravel/laravel ."
+    exit 1
 fi
 
-# Check if composer.json exists (Laravel already installed)
-if [ ! -f "composer.json" ]; then
-    # Set frontend choice (from CLI config)
-    frontend_choice=%s
+# Install dependencies if vendor doesn't exist
+if [ ! -d "vendor" ]; then
+    echo "Installing composer dependencies..."
+    composer install --no-interaction
+fi
 
-    echo "Creating new Laravel project..."
-    # Create Laravel in a temporary directory
-    TMP_DIR=$(mktemp -d)
-    composer create-project laravel/laravel "$TMP_DIR"
+# Install static analysis tools (always)
+echo ""
+echo "Installing static analysis tools..."
+composer require --dev "larastan/larastan:^2.0" --no-interaction || true
+composer require --dev "laravel/pint" --no-interaction || true
 
-    # Move all files from temp directory to workspace (excluding .devcontainer)
-    shopt -s dotglob
-    for item in "$TMP_DIR"/*; do
-        if [ "$(basename "$item")" != ".devcontainer" ] && [ "$(basename "$item")" != ".vscode" ]; then
-            mv "$item" ./
-        fi
-    done
-    shopt -u dotglob
-    rm -rf "$TMP_DIR"
-
-    echo "Configuring environment..."
-    # Update .env file for database
-    sed -i 's/DB_CONNECTION=sqlite/DB_CONNECTION=mysql/' .env || true
-    sed -i 's/# DB_HOST=127.0.0.1/DB_HOST=db/' .env || true
-    sed -i 's/# DB_PORT=3306/DB_PORT=%s/' .env || true
-    sed -i 's/# DB_DATABASE=laravel/DB_DATABASE=laravel/' .env || true
-    sed -i 's/# DB_USERNAME=root/DB_USERNAME=laravel/' .env || true
-    sed -i 's/# DB_PASSWORD=/DB_PASSWORD=laravel/' .env || true
-
-    # Wait for database to be ready
-    echo "Waiting for database connection..."
-    MAX_TRIES=30
-    COUNT=0
-    until mysql -h db -u laravel -plaravel -e "SELECT 1" &> /dev/null || psql -h db -U laravel -d laravel -c "SELECT 1" &> /dev/null; do
-        COUNT=$((COUNT + 1))
-        if [ $COUNT -ge $MAX_TRIES ]; then
-            echo "Error: Could not connect to database after $MAX_TRIES attempts"
-            exit 1
-        fi
-        echo "Waiting for database to be ready... ($COUNT/$MAX_TRIES)"
-        sleep 2
-    done
-
-    echo "Database is ready!"
-
-    # Run migrations
-    echo "Running migrations..."
-    php artisan migrate --force
-
-    # Install frontend stack based on choice
-    echo ""
-    echo "Setting up frontend stack..."
-    case $frontend_choice in
-        1)
-            echo "✓ Blade-only setup complete (no additional packages)"
-            ;;
-        2)
-            echo "Installing Inertia.js + Vue 3..."
-            composer require inertiajs/inertia-laravel --no-interaction
-            npm install @inertiajs/vue3 @vitejs/plugin-vue vue
-            php artisan inertia:middleware
-            echo "✓ Inertia.js + Vue 3 installed"
-            ;;
-        3)
-            echo "Installing Inertia.js + React..."
-            composer require inertiajs/inertia-laravel --no-interaction
-            npm install @inertiajs/react @vitejs/plugin-react react react-dom
-            php artisan inertia:middleware
-            echo "✓ Inertia.js + React installed"
-            ;;
-        4)
-            echo "Installing Livewire..."
-            composer require livewire/livewire --no-interaction
-            echo "✓ Livewire installed"
-            ;;
-        5)
-            echo "✓ API-only setup (no frontend packages)"
-            ;;
-    esac
-
-    # Install static analysis tools (always installed)
-    echo "Installing static analysis tools..."
-    composer require --dev "larastan/larastan:^2.0" --no-interaction
-    composer require --dev "laravel/pint" --no-interaction
-
-    # Create PHPStan configuration
+# Create PHPStan configuration if it doesn't exist
+if [ ! -f "phpstan.neon" ]; then
+    echo "Creating phpstan.neon..."
     cat > phpstan.neon << 'EOF'
 includes:
     - vendor/larastan/larastan/extension.neon
@@ -148,19 +63,21 @@ parameters:
     ignoreErrors:
     excludePaths:
 EOF
-%s
-    echo ""
-    echo "==================================="
-    echo "Installation complete!"
-    echo "==================================="
-else
-    echo "Laravel project already exists. Installing dependencies..."
-    composer install
 fi
 
-echo "Laravel setup complete!"
-echo "Run 'php artisan serve --host=0.0.0.0' to start the development server"
-`, frontendNum, getDBPort(cfg), installTools)
+# Install selected additional tools
+%s
+
+echo ""
+echo "==================================="
+echo "Development tools installed!"
+echo "==================================="
+echo ""
+echo "Available commands:"
+echo "  ./vendor/bin/phpstan analyse  - Run static analysis"
+echo "  ./vendor/bin/pint            - Format code"
+echo "  php artisan serve --host=0.0.0.0 - Start dev server"
+`, installTools)
 
 	return os.WriteFile(filepath.Join(dir, "setup.sh"), []byte(content), 0755)
 }
@@ -170,6 +87,13 @@ func getDBPort(cfg *config.ProjectConfig) string {
 		return "5432"
 	}
 	return "3306"
+}
+
+func getDBConnection(cfg *config.ProjectConfig) string {
+	if cfg.DBType == "postgres" {
+		return "pgsql"
+	}
+	return "mysql"
 }
 
 func generatePestInstall(install bool) string {
@@ -345,11 +269,46 @@ Laravel project with DevContainer configuration.
 
 ## Getting Started
 
+### 1. Create Laravel Project (if not exists)
+
+If you don't have a Laravel project yet:
+
+` + "```bash" + `
+composer create-project laravel/laravel .
+` + "```" + `
+
+### 2. Open in DevContainer
+
 1. Open in VS Code
-2. Run: Dev Containers: Reopen in Container
-3. Wait for setup to complete
-4. Run: php artisan serve --host=0.0.0.0
-5. Open http://localhost:8000
+2. Run: **Dev Containers: Reopen in Container**
+3. Wait for setup to complete (development tools will be installed)
+
+### 3. Configure Database
+
+Update your ` + "`.env`" + ` file:
+
+` + "```bash" + `
+DB_CONNECTION=%s
+DB_HOST=db
+DB_PORT=%s
+DB_DATABASE=laravel
+DB_USERNAME=laravel
+DB_PASSWORD=laravel
+` + "```" + `
+
+### 4. Run Migrations
+
+` + "```bash" + `
+php artisan migrate
+` + "```" + `
+
+### 5. Start Development Server
+
+` + "```bash" + `
+php artisan serve --host=0.0.0.0
+` + "```" + `
+
+Open http://localhost:8000
 
 ## Development Tools
 
@@ -377,6 +336,8 @@ Laravel project with DevContainer configuration.
 		cfg.DBType,
 		cfg.DBVersion,
 		config.FrontendStacks[cfg.Frontend],
+		getDBConnection(cfg),
+		getDBPort(cfg),
 		generateToolsList(cfg),
 		getTestCommand(cfg))
 
