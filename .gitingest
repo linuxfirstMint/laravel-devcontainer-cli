@@ -1,0 +1,55 @@
+# gitingest configuration for Go CLI project
+# Laravel DevContainer CLI
+
+[included_files]
+# Go source code
+**/*.go
+
+# Go module files
+go.mod
+go.sum
+
+# Documentation
+README.md
+*.md
+
+# Configuration examples
+**/testdata/**
+
+[excluded_files]
+# Build artifacts
+laravel-devcontainer
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test outputs
+coverage.out
+*.test
+*.out
+
+# Test projects
+test-project/**
+test-*/**
+
+# Dependencies (if vendored)
+vendor/**
+
+# IDE
+.vscode/**
+.idea/**
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/**
+
+# Temporary files
+*.tmp
+*.log
