@@ -147,6 +147,9 @@ RUN echo "xdebug.mode=develop,debug,coverage" >> /usr/local/etc/php/conf.d/docke
     && echo "xdebug.log=/tmp/xdebug.log" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
     && echo "xdebug.idekey=VSCODE" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
 
+# Configure PHP
+RUN echo "memory_limit=512M" >> /usr/local/etc/php/conf.d/custom.ini
+
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
