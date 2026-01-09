@@ -70,6 +70,20 @@ func GenerateProject(cfg *config.ProjectConfig) error {
 }
 
 func generateEnvFile(cfg *config.ProjectConfig, dir string) error {
+	// SQLite doesn't need DB configuration
+	if cfg.DBType == "sqlite" {
+		content := fmt.Sprintf(`# PHP Version (8.1, 8.2, 8.3, 8.4)
+PHP_VERSION=%s
+
+# Node.js Version (18, 20, 22)
+NODE_VERSION=%s
+
+# Database Configuration
+DB_TYPE=sqlite
+`, cfg.PHPVersion, cfg.NodeVersion)
+		return os.WriteFile(filepath.Join(dir, ".env"), []byte(content), 0644)
+	}
+
 	dbInternalPort := "3306"
 	dbPort := "3307"
 
@@ -177,6 +191,29 @@ USER $USERNAME
 }
 
 func generateDockerCompose(cfg *config.ProjectConfig, dir string) error {
+	// SQLite doesn't need a DB container
+	if cfg.DBType == "sqlite" {
+		content := `services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.2}
+        NODE_VERSION: ${NODE_VERSION:-20}
+    volumes:
+      - ..:/workspace:cached
+    command: sleep infinity
+    networks:
+      - laravel
+
+networks:
+  laravel:
+    driver: bridge
+`
+		return os.WriteFile(filepath.Join(dir, "docker-compose.yml"), []byte(content), 0644)
+	}
+
 	content := `services:
   app:
     build:

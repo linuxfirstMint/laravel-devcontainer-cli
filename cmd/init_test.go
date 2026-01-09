@@ -124,25 +124,31 @@ func TestRunInitExistingDirectory(t *testing.T) {
 	os.Chdir(tmpDir)
 	defer os.Chdir(originalDir)
 
-	// プロジェクトディレクトリを事前に作成
+	// プロジェクトディレクトリを事前に作成（既存ファイル付き）
 	projectName := "existing-project"
 	os.Mkdir(projectName, 0755)
+	os.WriteFile(filepath.Join(projectName, "LICENSE"), []byte("MIT"), 0644)
 
 	nonInteractive = true
 	defer func() { nonInteractive = false }()
 
-	// 既存ディレクトリに対してコマンドを実行
+	// 既存ディレクトリに対してコマンドを実行（成功するべき）
 	err := runInit(initCmd, []string{projectName})
 
-	// エラーが返されるべき
-	if err == nil {
-		t.Error("Expected error for existing directory, got nil")
-		return
+	if err != nil {
+		t.Fatalf("runInit should succeed for existing directory: %v", err)
 	}
 
-	// エラーメッセージに "already exists" が含まれているか確認
-	if !strings.Contains(err.Error(), "already exists") {
-		t.Errorf("Expected error containing 'already exists', got: %v", err)
+	// .devcontainerディレクトリが作成されたか確認
+	devcontainerDir := filepath.Join(tmpDir, projectName, ".devcontainer")
+	if _, err := os.Stat(devcontainerDir); os.IsNotExist(err) {
+		t.Error(".devcontainer directory was not created")
+	}
+
+	// 既存ファイルが保持されているか確認
+	licensePath := filepath.Join(tmpDir, projectName, "LICENSE")
+	if _, err := os.Stat(licensePath); os.IsNotExist(err) {
+		t.Error("Existing LICENSE file should be preserved")
 	}
 }
 

@@ -16,10 +16,11 @@ func generateSetupScript(cfg *config.ProjectConfig, dir string) error {
 		generateHooksInstall(cfg.InstallHooks),
 		generateEditorConfigInstall(cfg.InstallEditorConfig))
 
+	frontendSetup := generateFrontendSetup(cfg)
+	dbSetup := generateDBSetup(cfg)
+
 	content := fmt.Sprintf(`#!/bin/bash
 # DevContainer setup script
-# This script installs development tools only
-# Laravel project should already exist
 
 set -e
 
@@ -27,12 +28,35 @@ echo "==================================="
 echo "Setting up development tools..."
 echo "==================================="
 
-# Check if composer.json exists
+# Allow composer plugins (must be done first if composer.json exists)
+if [ -f "composer.json" ]; then
+    composer config allow-plugins.captainhook/plugin-composer true --no-interaction 2>/dev/null || true
+    composer config allow-plugins.pestphp/pest-plugin true --no-interaction 2>/dev/null || true
+fi
+
+# Check if composer.json exists, create Laravel project if not
 if [ ! -f "composer.json" ]; then
-    echo "Error: composer.json not found!"
-    echo "Please create a Laravel project first:"
-    echo "  composer create-project laravel/laravel ."
-    exit 1
+    echo "Laravel project not found. Creating new Laravel project..."
+
+    # Create Laravel in temp directory then move files (preserve existing files)
+    composer create-project laravel/laravel /tmp/laravel-temp --prefer-dist --no-interaction
+
+    # Move Laravel files to workspace (preserving existing .git, LICENSE, etc.)
+    shopt -s dotglob
+    for item in /tmp/laravel-temp/*; do
+        basename=$(basename "$item")
+        if [ ! -e "/workspace/$basename" ]; then
+            mv "$item" /workspace/
+        fi
+    done
+    shopt -u dotglob
+
+    rm -rf /tmp/laravel-temp
+    echo "✓ Laravel project created"
+
+    # Allow composer plugins for new project
+    composer config allow-plugins.captainhook/plugin-composer true --no-interaction 2>/dev/null || true
+    composer config allow-plugins.pestphp/pest-plugin true --no-interaction 2>/dev/null || true
 fi
 
 # Install dependencies if vendor doesn't exist
@@ -44,7 +68,7 @@ fi
 # Install static analysis tools (always)
 echo ""
 echo "Installing static analysis tools..."
-composer require --dev "larastan/larastan:^2.0" --no-interaction || true
+composer require --dev "larastan/larastan:^3.0" --no-interaction || true
 composer require --dev "laravel/pint" --no-interaction || true
 
 # Create PHPStan configuration if it doesn't exist
@@ -67,22 +91,27 @@ fi
 
 # Install selected additional tools
 %s
-
+%s
+%s
 echo ""
 echo "==================================="
-echo "Development tools installed!"
+echo "Development environment ready!"
 echo "==================================="
 echo ""
 echo "Available commands:"
-echo "  ./vendor/bin/phpstan analyse  - Run static analysis"
-echo "  ./vendor/bin/pint            - Format code"
 echo "  php artisan serve --host=0.0.0.0 - Start dev server"
-`, installTools)
+echo "  npm run dev                      - Start Vite dev server"
+echo "  ./vendor/bin/phpstan analyse     - Run static analysis"
+echo "  ./vendor/bin/pint                - Format code"
+`, installTools, frontendSetup, dbSetup)
 
 	return os.WriteFile(filepath.Join(dir, "setup.sh"), []byte(content), 0755)
 }
 
 func getDBPort(cfg *config.ProjectConfig) string {
+	if cfg.DBType == "sqlite" {
+		return ""
+	}
 	if cfg.DBType == "postgres" {
 		return "5432"
 	}
@@ -90,6 +119,9 @@ func getDBPort(cfg *config.ProjectConfig) string {
 }
 
 func getDBConnection(cfg *config.ProjectConfig) string {
+	if cfg.DBType == "sqlite" {
+		return "sqlite"
+	}
 	if cfg.DBType == "postgres" {
 		return "pgsql"
 	}
@@ -100,41 +132,50 @@ func generatePestInstall(install bool) string {
 	if !install {
 		return ""
 	}
-	return `    echo "Installing Pest..."
-    composer require pestphp/pest --dev --with-all-dependencies --no-interaction
-    composer require pestphp/pest-plugin-laravel --dev --no-interaction
-    ./vendor/bin/pest --init
-    echo "✓ Pest installed"`
+	return `
+echo "Installing Pest..."
+composer require pestphp/pest --dev --with-all-dependencies --no-interaction
+composer require pestphp/pest-plugin-laravel --dev --no-interaction
+yes "no" | ./vendor/bin/pest --init || true
+echo "✓ Pest installed"
+`
 }
 
 func generateTelescopeInstall(install bool) string {
 	if !install {
 		return ""
 	}
-	return `    echo "Installing Telescope..."
-    composer require laravel/telescope --dev --no-interaction
+	return `
+echo "Installing Telescope..."
+composer require laravel/telescope --dev --no-interaction
+# Only run telescope:install if migrations don't exist
+if ! ls database/migrations/*_create_telescope_entries_table.php 1> /dev/null 2>&1; then
     php artisan telescope:install
-    php artisan migrate --force
-    echo "✓ Telescope installed"`
+fi
+echo "✓ Telescope installed"
+`
 }
 
 func generateDebugbarInstall(install bool) string {
 	if !install {
 		return ""
 	}
-	return `    echo "Installing Debugbar..."
-    composer require barryvdh/laravel-debugbar --dev --no-interaction
-    echo "✓ Debugbar installed"`
+	return `
+echo "Installing Debugbar..."
+composer require barryvdh/laravel-debugbar --dev --no-interaction
+echo "✓ Debugbar installed"
+`
 }
 
 func generateHooksInstall(install bool) string {
 	if !install {
 		return ""
 	}
-	return `    echo "Installing Captain Hook..."
-    composer require captainhook/captainhook --dev --no-interaction
-    composer require captainhook/plugin-composer --dev --no-interaction
-    cat > captainhook.json << 'HOOKEOF'
+	return `
+echo "Installing Captain Hook..."
+composer require captainhook/captainhook --dev --no-interaction
+composer require captainhook/plugin-composer --dev --no-interaction
+cat > captainhook.json << 'HOOKEOF'
 {
     "pre-commit": {
         "enabled": true,
@@ -151,15 +192,17 @@ func generateHooksInstall(install bool) string {
     }
 }
 HOOKEOF
-    ./vendor/bin/captainhook install -f
-    echo "✓ Captain Hook installed"`
+./vendor/bin/captainhook install -f
+echo "✓ Captain Hook installed"
+`
 }
 
 func generateEditorConfigInstall(install bool) string {
 	if !install {
 		return ""
 	}
-	return `    cat > .editorconfig << 'ECEOF'
+	return `
+cat > .editorconfig << 'ECEOF'
 root = true
 
 [*]
@@ -182,7 +225,80 @@ indent_size = 2
 [*.blade.php]
 indent_size = 4
 ECEOF
-    echo "✓ EditorConfig created"`
+echo "✓ EditorConfig created"
+`
+}
+
+func generateFrontendSetup(cfg *config.ProjectConfig) string {
+	switch cfg.Frontend {
+	case "inertia-vue":
+		return `
+# Setup Inertia + Vue
+echo ""
+echo "Setting up Inertia.js + Vue..."
+composer require inertiajs/inertia-laravel --no-interaction
+php artisan inertia:middleware
+npm install @inertiajs/vue3 vue
+npm install -D @vitejs/plugin-vue
+echo "✓ Inertia.js + Vue installed"
+`
+	case "inertia-react":
+		return `
+# Setup Inertia + React
+echo ""
+echo "Setting up Inertia.js + React..."
+composer require inertiajs/inertia-laravel --no-interaction
+php artisan inertia:middleware
+npm install @inertiajs/react react react-dom
+npm install -D @vitejs/plugin-react
+echo "✓ Inertia.js + React installed"
+`
+	case "livewire":
+		return `
+# Setup Livewire
+echo ""
+echo "Setting up Livewire..."
+composer require livewire/livewire --no-interaction
+echo "✓ Livewire installed"
+`
+	default:
+		return ""
+	}
+}
+
+func generateDBSetup(cfg *config.ProjectConfig) string {
+	if cfg.DBType == "sqlite" {
+		return `
+# Setup SQLite database
+echo ""
+echo "Setting up SQLite database..."
+rm -f database/database.sqlite
+touch database/database.sqlite
+sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env
+sed -i '/^DB_HOST=/d' .env
+sed -i '/^DB_PORT=/d' .env
+sed -i '/^DB_DATABASE=.*/d' .env
+sed -i '/^DB_USERNAME=/d' .env
+sed -i '/^DB_PASSWORD=/d' .env
+php artisan migrate --force
+echo "✓ SQLite database configured"
+
+# Install npm dependencies and build
+echo ""
+echo "Installing npm dependencies..."
+npm install
+npm run build
+echo "✓ npm dependencies installed"
+`
+	}
+	return `
+# Install npm dependencies and build
+echo ""
+echo "Installing npm dependencies..."
+npm install
+npm run build
+echo "✓ npm dependencies installed"
+`
 }
 
 func generateLaunchJSON(cfg *config.ProjectConfig, dir string) error {
@@ -256,6 +372,8 @@ func generateTasksJSON(cfg *config.ProjectConfig, dir string) error {
 }
 
 func generateREADME(cfg *config.ProjectConfig, dir string) error {
+	dbConfigSection := getDBConfigSection(cfg)
+
 	content := fmt.Sprintf(`# %s
 
 Laravel project with DevContainer configuration.
@@ -264,7 +382,7 @@ Laravel project with DevContainer configuration.
 
 - PHP %s
 - Node.js %s
-- Database: %s %s
+- Database: %s
 - Frontend: %s
 
 ## Getting Started
@@ -273,9 +391,9 @@ Laravel project with DevContainer configuration.
 
 If you don't have a Laravel project yet:
 
-` + "```bash" + `
+`+"```bash"+`
 composer create-project laravel/laravel .
-` + "```" + `
+`+"```"+`
 
 ### 2. Open in DevContainer
 
@@ -285,28 +403,19 @@ composer create-project laravel/laravel .
 
 ### 3. Configure Database
 
-Update your ` + "`.env`" + ` file:
-
-` + "```bash" + `
-DB_CONNECTION=%s
-DB_HOST=db
-DB_PORT=%s
-DB_DATABASE=laravel
-DB_USERNAME=laravel
-DB_PASSWORD=laravel
-` + "```" + `
+%s
 
 ### 4. Run Migrations
 
-` + "```bash" + `
+`+"```bash"+`
 php artisan migrate
-` + "```" + `
+`+"```"+`
 
 ### 5. Start Development Server
 
-` + "```bash" + `
+`+"```bash"+`
 php artisan serve --host=0.0.0.0
-` + "```" + `
+`+"```"+`
 
 Open http://localhost:8000
 
@@ -319,7 +428,7 @@ Open http://localhost:8000
 
 ## Commands
 
-` + "```bash" + `
+`+"```bash"+`
 # Static analysis
 ./vendor/bin/phpstan analyse
 
@@ -328,20 +437,53 @@ Open http://localhost:8000
 
 # Run tests
 %s
-` + "```" + `
+`+"```"+`
 `,
 		cfg.ProjectName,
 		cfg.PHPVersion,
 		cfg.NodeVersion,
-		cfg.DBType,
-		cfg.DBVersion,
+		getDBDisplayName(cfg),
 		config.FrontendStacks[cfg.Frontend],
-		getDBConnection(cfg),
-		getDBPort(cfg),
+		dbConfigSection,
 		generateToolsList(cfg),
 		getTestCommand(cfg))
 
 	return os.WriteFile(filepath.Join(dir, "README.md"), []byte(content), 0644)
+}
+
+func getDBDisplayName(cfg *config.ProjectConfig) string {
+	if cfg.DBType == "sqlite" {
+		return "SQLite"
+	}
+	return fmt.Sprintf("%s %s", cfg.DBType, cfg.DBVersion)
+}
+
+func getDBConfigSection(cfg *config.ProjectConfig) string {
+	if cfg.DBType == "sqlite" {
+		return `Update your ` + "`.env`" + ` file:
+
+` + "```bash" + `
+DB_CONNECTION=sqlite
+# DB_DATABASE=database/database.sqlite
+` + "```" + `
+
+Create the SQLite database file:
+
+` + "```bash" + `
+touch database/database.sqlite
+` + "```"
+	}
+
+	return fmt.Sprintf(`Update your `+"`.env`"+` file:
+
+`+"```bash"+`
+DB_CONNECTION=%s
+DB_HOST=db
+DB_PORT=%s
+DB_DATABASE=laravel
+DB_USERNAME=laravel
+DB_PASSWORD=laravel
+`+"```", getDBConnection(cfg), getDBPort(cfg))
 }
 
 func generateToolsList(cfg *config.ProjectConfig) string {

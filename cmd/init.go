@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/AlecAivazis/survey/v2"
@@ -33,7 +32,7 @@ func init() {
 
 	initCmd.Flags().StringVar(&phpVersion, "php", "", "PHP version (8.1, 8.2, 8.3, 8.4)")
 	initCmd.Flags().StringVar(&nodeVersion, "node", "", "Node.js version (18, 20, 22)")
-	initCmd.Flags().StringVar(&dbType, "db", "", "Database type (mariadb, mysql, postgres)")
+	initCmd.Flags().StringVar(&dbType, "db", "", "Database type (mariadb, mysql, postgres, sqlite)")
 	initCmd.Flags().StringVar(&frontend, "frontend", "", "Frontend stack (blade, inertia-vue, inertia-react, livewire, api)")
 	initCmd.Flags().BoolVar(&nonInteractive, "non-interactive", false, "Use default values without prompts")
 }
@@ -54,10 +53,8 @@ func runInit(cmd *cobra.Command, args []string) error {
 		cfg.ProjectName = "my-laravel-project"
 	}
 
-	// Check if directory exists
-	if _, err := os.Stat(cfg.ProjectName); !os.IsNotExist(err) {
-		return fmt.Errorf("directory '%s' already exists", cfg.ProjectName)
-	}
+	// Check if directory exists - if it does, we'll add DevContainer config to it
+	// instead of creating a new project
 
 	// Interactive configuration
 	if !nonInteractive {
@@ -137,7 +134,7 @@ func askConfiguration(cfg *config.ProjectConfig) error {
 	survey.AskOne(nodePrompt, &cfg.NodeVersion)
 
 	// Database Type
-	dbOptions := []string{"mariadb", "mysql", "postgres"}
+	dbOptions := []string{"mariadb", "mysql", "postgres", "sqlite"}
 	dbPrompt := &survey.Select{
 		Message: "Select database type:",
 		Options: dbOptions,

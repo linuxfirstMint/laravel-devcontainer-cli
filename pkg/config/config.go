@@ -20,6 +20,7 @@ var DBTypes = map[string][]string{
 	"mariadb":  {"10.11", "11.0", "11.1", "11.2"},
 	"mysql":    {"8.0", "8.4"},
 	"postgres": {"15", "16", "17"},
+	"sqlite":   {""},
 }
 var FrontendStacks = map[string]string{
 	"blade":         "Blade only (Traditional server-side)",
